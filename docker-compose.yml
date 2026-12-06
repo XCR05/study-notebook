@@ -1,0 +1,70 @@
+# =============================================================================
+# 学习笔记本 · 一键部署（PostgreSQL + Express + Nginx）
+#
+# 使用：
+#   1. 复制 .env.example 为 .env，至少设置 APP_PASSWORD / JWT_SECRET / POSTGRES_PASSWORD
+#   2. docker compose up -d --build
+#   3. 浏览器打开 http://服务器IP/
+#
+# 说明：应用与数据库只在 Docker 内网互通，只有 Nginx 暴露 80 端口。
+# =============================================================================
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-study_notebook}
+      POSTGRES_USER: ${POSTGRES_USER:-study}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me-db-password}
+      TZ: Asia/Shanghai
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: "8787"
+      DATABASE_URL: "postgresql://${POSTGRES_USER:-study}:${POSTGRES_PASSWORD:-change-me-db-password}@db:5432/${POSTGRES_DB:-study_notebook}"
+      DB_SSL: "false"
+      DB_SYNC: "true"
+      APP_PASSWORD: "${APP_PASSWORD:?请先在 .env 设置 APP_PASSWORD}"
+      JWT_SECRET: "${JWT_SECRET:?请先在 .env 设置 JWT_SECRET}"
+      JWT_TTL: ${JWT_TTL:-7d}
+      AI_BASE_URL: ${AI_BASE_URL:-https://api.deepseek.com/v1}
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_MODEL: ${AI_MODEL:-deepseek-chat}
+      CORS_ORIGIN: ${CORS_ORIGIN:-}
+      TRUST_PROXY: "true"
+    expose:
+      - "8787"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8787/api/health >/dev/null 2>&1 || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_started
+    ports:
+      - "${HTTP_PORT:-80}:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+
+volumes:
+  pgdata:

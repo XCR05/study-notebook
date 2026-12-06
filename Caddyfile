@@ -1,0 +1,6 @@
+# Caddy 自动 HTTPS 反向代理
+# 设置 DOMAIN=study.example.com 后启动，Caddy 会自动申请并续期证书。
+{$DOMAIN:localhost} {
+    encode gzip
+    reverse_proxy app:8787
+}

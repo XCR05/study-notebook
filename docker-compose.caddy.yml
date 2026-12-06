@@ -1,0 +1,66 @@
+# =============================================================================
+# 学习笔记本 · Caddy 自动 HTTPS 版本
+# 使用：DOMAIN=study.example.com docker compose -f docker-compose.caddy.yml up -d --build
+# 说明：Caddy 会自动申请 Let's Encrypt 证书；需要 80/443 可访问。
+# =============================================================================
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-study_notebook}
+      POSTGRES_USER: ${POSTGRES_USER:-study}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me-db-password}
+      TZ: Asia/Shanghai
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: "8787"
+      DATABASE_URL: "postgresql://${POSTGRES_USER:-study}:${POSTGRES_PASSWORD:-change-me-db-password}@db:5432/${POSTGRES_DB:-study_notebook}"
+      DB_SSL: "false"
+      DB_SYNC: "true"
+      APP_PASSWORD: "${APP_PASSWORD:?请先在 .env 设置 APP_PASSWORD}"
+      JWT_SECRET: "${JWT_SECRET:?请先在 .env 设置 JWT_SECRET}"
+      JWT_TTL: ${JWT_TTL:-7d}
+      AI_BASE_URL: ${AI_BASE_URL:-https://api.deepseek.com/v1}
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_MODEL: ${AI_MODEL:-deepseek-chat}
+      CORS_ORIGIN: ${CORS_ORIGIN:-}
+      TRUST_PROXY: "true"
+    expose:
+      - "8787"
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_started
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

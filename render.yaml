@@ -1,0 +1,44 @@
+# Render Blueprint —— 线上平台版
+# 使用：推到 GitHub → Render → New → Blueprint → 选择仓库
+#
+# 说明：
+#   · Web 服务免费层会休眠，唤醒需要几十秒；数据库使用 Render PostgreSQL（免费层有期限）
+#   · APP_PASSWORD / JWT_SECRET 由 Render 自动生成，登录密码可在 Dashboard 环境变量里查看
+#   · 生产不需要磁盘；数据都在 PostgreSQL
+databases:
+  - name: study-notebook-db
+    plan: free
+    databaseName: study_notebook
+    user: study
+
+services:
+  - type: web
+    name: study-notebook
+    runtime: node
+    plan: free
+    buildCommand: npm install --omit=dev
+    startCommand: node server/index.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: DATABASE_URL
+        fromDatabase:
+          name: study-notebook-db
+          property: connectionString
+      - key: DB_SSL
+        value: "false"
+      - key: DB_SYNC
+        value: "true"
+      - key: APP_PASSWORD
+        generateValue: true
+      - key: JWT_SECRET
+        generateValue: true
+      - key: AI_API_KEY
+        sync: false
+      - key: AI_BASE_URL
+        value: https://api.deepseek.com/v1
+      - key: AI_MODEL
+        value: deepseek-chat

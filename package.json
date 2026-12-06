@@ -1,0 +1,35 @@
+{
+  "name": "study-notebook",
+  "version": "2.0.0",
+  "private": true,
+  "description": "线上平台版学习笔记本：Express + Sequelize + PostgreSQL + JWT 登录 + 云端同步",
+  "scripts": {
+    "start": "node server/index.js --host 0.0.0.0 --no-open",
+    "dev": "node server/index.js --host 0.0.0.0 --no-open",
+    "db:start": "node scripts/dev-db.mjs",
+    "db:sync": "node server/scripts/sync.js",
+    "test": "node tests/core.test.cjs && node tests/server.test.cjs && node tests/ui.test.cjs",
+    "test:core": "node tests/core.test.cjs",
+    "test:server": "node tests/server.test.cjs",
+    "test:ui": "node tests/ui.test.cjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "helmet": "^8.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "pg": "^8.23.1",
+    "pg-hstore": "^2.3.4",
+    "sequelize": "^6.37.8",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "embedded-postgres": "19.0.0-beta.20",
+    "jsdom": "^26.0.0",
+    "supertest": "^7.3.2"
+  }
+}
