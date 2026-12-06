@@ -8,10 +8,26 @@ const path = require('node:path');
 const fs = require('node:fs');
 const dotenv = require('dotenv');
 
-const ROOT = path.join(__dirname, '..');
+// 正常 Node 部署：server/ 的上一级是项目根目录
+// EdgeOne 构建：server/ 被复制到 cloud-functions/server/，项目根目录在上两级
+function findProjectRoot() {
+  const candidates = [path.join(__dirname, '..'), path.join(__dirname, '..', '..')];
+  for (const dir of candidates) {
+    try {
+      if (fs.existsSync(path.join(dir, 'package.json')) && fs.existsSync(path.join(dir, 'frontend'))) {
+        return dir;
+      }
+    } catch (e) {
+      /* ignore */
+    }
+  }
+  return candidates[0];
+}
+
+const ROOT = findProjectRoot();
 dotenv.config({ path: path.join(ROOT, '.env') });
 
-const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+const VERSION = process.env.APP_VERSION || '2.0.0';
 
 function bool(value, fallback) {
   if (value == null || value === '') return fallback;
@@ -37,7 +53,7 @@ function loadConfig() {
     env,
     isProduction,
     root: ROOT,
-    version: pkg.version,
+    version: VERSION,
     host: process.env.HOST || '0.0.0.0',
     port: Number(process.env.PORT || 8787),
     trustProxy: bool(process.env.TRUST_PROXY, isProduction),
