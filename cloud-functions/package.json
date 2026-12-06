@@ -1,0 +1,7 @@
+{
+  "name": "cloud-functions",
+  "version": "1.0.0",
+  "dependencies": {
+    "@edgeone/pages-blob": "^0.0.16"
+  }
+}
