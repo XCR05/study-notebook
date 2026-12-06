@@ -1,4 +1,4 @@
 {
-  "installCommand": "npm install --prefix cloud-functions --no-fund --no-audit",
+  "installCommand": "npm install --prefix node-functions --no-fund --no-audit",
   "outputDirectory": "frontend"
 }
