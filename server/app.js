@@ -17,7 +17,9 @@ const { createLearningRouter } = require('./routes/learning');
 const { createAiRouter } = require('./routes/ai');
 const { schemas } = require('./validation');
 
-function createApp(config, repo) {
+function createApp(config, repo, options) {
+  const opts = options || {};
+  const apiOnly = !!opts.apiOnly;
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', config.trustProxy ? 1 : false);
@@ -122,32 +124,44 @@ function createApp(config, repo) {
     res.status(404).json({ error: '接口不存在：' + req.method + ' ' + req.originalUrl });
   });
 
-  app.use('/api', api);
-
-  // ------------------------------ 静态前端 ------------------------------
-  app.use(
-    express.static(config.publicDir, {
-      index: false,
-      etag: true,
-      setHeaders(res, filePath) {
-        const normalized = filePath.split(path.sep).join('/');
-        if (normalized.includes('/vendor/')) {
-          res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
-        } else {
-          res.setHeader('Cache-Control', 'no-cache');
-        }
-      }
-    })
-  );
-
-  app.use((req, res, next) => {
-    if (req.method !== 'GET' && req.method !== 'HEAD') return next();
-    if (req.path.startsWith('/api/')) return next();
-    res.setHeader('Cache-Control', 'no-cache');
-    res.sendFile(path.join(config.publicDir, 'index.html'), (err) => {
-      if (err) next(err);
+  if (apiOnly) {
+    // EdgeOne 的 /api 函数路由会剥掉 /api 前缀；这里同时兼容带前缀和不带前缀的请求
+    app.use((req, res, next) => {
+      if (req.url === '/api') req.url = '/';
+      else if (req.url.startsWith('/api/')) req.url = req.url.slice(4);
+      next();
     });
-  });
+    app.use(api);
+  } else {
+    app.use('/api', api);
+  }
+
+  if (!apiOnly) {
+    // ------------------------------ 静态前端 ------------------------------
+    app.use(
+      express.static(config.publicDir, {
+        index: false,
+        etag: true,
+        setHeaders(res, filePath) {
+          const normalized = filePath.split(path.sep).join('/');
+          if (normalized.includes('/vendor/')) {
+            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+          } else {
+            res.setHeader('Cache-Control', 'no-cache');
+          }
+        }
+      })
+    );
+
+    app.use((req, res, next) => {
+      if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+      if (req.path.startsWith('/api/')) return next();
+      res.setHeader('Cache-Control', 'no-cache');
+      res.sendFile(path.join(config.publicDir, 'index.html'), (err) => {
+        if (err) next(err);
+      });
+    });
+  }
 
   // ------------------------------ 错误处理 ------------------------------
   app.use((err, req, res, next) => {
