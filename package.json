@@ -8,7 +8,9 @@
     "dev": "node server/index.js --host 0.0.0.0 --no-open",
     "db:start": "node scripts/dev-db.mjs",
     "db:sync": "node server/scripts/sync.js",
+    "build:edgeone": "node scripts/build-edgeone.cjs",
     "test": "node tests/core.test.cjs && node tests/server.test.cjs && node tests/ui.test.cjs",
+    "test:edgeone": "node tests/edgeone.test.mjs",
     "test:core": "node tests/core.test.cjs",
     "test:server": "node tests/server.test.cjs",
     "test:ui": "node tests/ui.test.cjs"
