@@ -1,15 +1,17 @@
 // cloud-functions/[[default]].js
-import express from 'express';
-// 关键改动：如果 server/app.js 是 CommonJS 导出，需要用 * as 语法
-import * as appModule from '../server/app.js'; 
+'use strict';
+const { createApp } = require('../../server/app');
+const { loadConfig } = require('../../server/config');
+const { createRepository } = require('../../server/db');
 
-const app = express();
+// 懒加载实例，避免每次请求重复初始化
+let appInstance = null;
 
-// 如果 server/app.js 导出的就是一个 Express 实例，直接使用
-// 如果它导出的是一个配置函数，这里可能需要调用它
-const serverApp = appModule.default || appModule;
-
-// 将你的原始应用作为中间件挂载，或者直接整合其路由
-app.use(serverApp);
-
-export default app;
+module.exports = async function handler(req, res) {
+  if (!appInstance) {
+    const config = loadConfig();
+    const repo = await createRepository(config);
+    appInstance = createApp(config, repo);
+  }
+  return appInstance(req, res);
+};
