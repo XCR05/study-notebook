@@ -1,4 +1,5 @@
 {
-  "installCommand": "npm install --prefix node-functions --no-fund --no-audit",
+  "installCommand": "npm install --omit=dev --no-fund --no-audit",
+  "buildCommand": "node scripts/build-edgeone.cjs",
   "outputDirectory": "frontend"
 }
